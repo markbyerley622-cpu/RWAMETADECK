@@ -1,0 +1,448 @@
+@import "tailwindcss";
+
+/* ============================================================================
+   DRK DESIGN TOKENS
+   Carried over from the DRK interactive deck design system. The ground is a
+   neutral black biased a hair green (sampled from the product itself, not from
+   a blue-black web palette); green is a SIGNAL, never wallpaper; radii are
+   machined rather than soft.
+   ========================================================================= */
+
+@theme {
+  /* --- ground --- */
+  --color-void: #000000;
+  --color-base: #050705;
+  --color-panel: #090b08;
+  --color-panel-2: #0d100c;
+  --color-panel-3: #121611;
+
+  /* --- hairlines: one pixel, barely there --- */
+  --color-hairline: #191d18;
+  --color-hairline-strong: #262b25;
+  --color-hairline-signal: #123a25;
+
+  /* --- type: the same neutral-green bias as the ground --- */
+  --color-ink: #f4f6f3;
+  --color-ink-soft: #dfe3dd;
+  --color-muted: #a5aca3;
+  /* Technical labels. Clears 4.5:1 against the lightest panel. */
+  --color-faint: #858c82;
+  /* Small print that MUST stay readable — disclaimers, provenance. 4.6:1. */
+  --color-fineprint: #7f867c;
+  /* NON-TEXT ONLY. Ticks, rules, inactive marks. 2.4:1 — never carries a glyph. */
+  --color-dim: #494f47;
+
+  /* --- DRK green --- */
+  --color-signal: #00e060;
+  --color-signal-bright: #00fc6b;
+  --color-signal-mid: #00c551;
+  --color-signal-deep: #00a344;
+  --color-signal-shade: #0a3d24;
+
+  /* --- state --- */
+  --color-warn: #d8a23a;
+
+  /* --- radius: machined, not soft --- */
+  --radius-surface: 8px;
+  --radius-panel: 6px;
+  --radius-row: 3px;
+
+  /* --- families, wired in layout.tsx via next/font --- */
+  --font-display: var(--font-inter-tight), "Inter Tight", "Helvetica Neue", Arial, sans-serif;
+  --font-sans: var(--font-inter), Inter, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: var(--font-mono-jb), "JetBrains Mono", ui-monospace, "SFMono-Regular", monospace;
+}
+
+:root {
+  --step-display: clamp(2.6rem, 7.2vw, 6.6rem);
+  --step-h1: clamp(2.2rem, 5.4vw, 5rem);
+  --step-h2: clamp(1.75rem, 3.6vw, 3.25rem);
+  --step-lead: clamp(1rem, 1.35vw, 1.3rem);
+  --step-body: clamp(0.9375rem, 1.05vw, 1.0625rem);
+  --step-label: clamp(0.6875rem, 0.72vw, 0.78rem);
+  --step-metric: clamp(2rem, 4.4vw, 4rem);
+
+  --gutter: clamp(1.25rem, 4.5vw, 6rem);
+
+  color-scheme: dark;
+}
+
+/* ============================================================================
+   BASE
+   ========================================================================= */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--color-void);
+  -webkit-text-size-adjust: 100%;
+  /*
+   * Native scrolling only — no hijacking library. Keeps fast-scroll behaviour
+   * predictable, keeps the keyboard/trackpad contract intact, and never strands
+   * a scene mid-animation. `scroll-behavior: smooth` is deliberately NOT global:
+   * this document is tall, so a smooth jump to the last scene would animate for
+   * seconds and trap the viewer. DeckNav smooths short hops only.
+   */
+}
+
+body {
+  margin: 0;
+  background: var(--color-base);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: var(--step-body);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-synthesis-weight: none;
+  overflow-x: hidden;
+  overscroll-behavior-y: none;
+}
+
+/* Nothing may ever push the page sideways. */
+#drk-root {
+  overflow-x: clip;
+  position: relative;
+  isolation: isolate;
+}
+
+/* The persistent world sits at z-0; scenes compose on top and never paint their
+   own opaque background — the ground is global. */
+#main {
+  position: relative;
+  z-index: 1;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.028em;
+  line-height: 0.98;
+  margin: 0;
+  text-wrap: balance;
+}
+
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+::selection {
+  background: var(--color-signal);
+  color: #04120a;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-signal);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+@supports selector(::-webkit-scrollbar) {
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--color-void);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #1c211b;
+    border: 3px solid var(--color-void);
+    border-radius: 99px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #2b322a;
+  }
+}
+
+/* ============================================================================
+   COMPONENT CLASSES
+   Declared in the `components` layer so ordinary Tailwind utilities always win
+   over these defaults — `.drk-label` sets a faint colour, but a
+   `text-[var(--color-signal)]` on the same element must be able to override it.
+   ========================================================================= */
+
+@layer components {
+  .drk-shell {
+    width: 100%;
+    max-width: 96rem;
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+  }
+
+  /* The fixed nav rail owns the right edge on desktop. Reserved globally so no
+     individual scene can forget and run underneath it. */
+  @media (min-width: 1024px) {
+    .drk-shell {
+      padding-right: max(var(--gutter), 13.75rem);
+    }
+  }
+
+  /* The mobile progress bar owns the top edge. */
+  @media (max-width: 1023.98px) {
+    .drk-shell {
+      padding-top: 3.25rem;
+    }
+  }
+
+  /* ---- headline / lede rhythm ---------------------------------------------
+     Display headlines run at leading < 1, which visually eats the margin of
+     whatever follows and makes a lede read as a fourth headline line. These
+     classes are the single place that relationship is defined.
+     ---------------------------------------------------------------------- */
+
+  .drk-display {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.034em;
+    line-height: 0.98;
+    color: var(--color-ink);
+    text-wrap: balance;
+  }
+
+  .drk-lede {
+    margin-top: clamp(1.5rem, 2.8vh, 2.35rem);
+    max-width: 46ch;
+    font-size: var(--step-lead);
+    line-height: 1.62;
+    color: var(--color-muted);
+  }
+
+  .drk-rule {
+    display: block;
+    height: 1px;
+    width: 3rem;
+    background: var(--color-signal);
+    margin-top: clamp(1.35rem, 2.4vh, 2rem);
+  }
+
+  /* Technical label: small, tracked, restrained, uppercase. */
+  .drk-label {
+    font-family: var(--font-mono);
+    font-size: var(--step-label);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--color-faint);
+    font-weight: 500;
+    line-height: 1.2;
+  }
+
+  .drk-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+
+  .drk-tnum {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Dark panel. `backdrop-filter` deliberately absent — there is nothing behind
+     these to blur, so it would cost a compositor layer and buy no pixels. */
+  .drk-glass {
+    background: var(--color-panel);
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--radius-panel);
+  }
+
+  .drk-glass-active {
+    border-color: var(--color-hairline-signal);
+    background: var(--color-panel-2);
+  }
+
+  /* The product surface: a machined instrument sitting in the room, not a
+     translucent marketing card. */
+  .drk-surface {
+    position: relative;
+    border-radius: var(--radius-surface);
+    border: 1px solid var(--color-hairline);
+    background: var(--color-panel);
+    box-shadow: 0 24px 64px -34px rgba(0, 0, 0, 0.9);
+  }
+
+  /* ---- structural primitives borrowed from the real product ----------------
+     Its defining pattern is information with NO container: a field of
+     value-over-label cells separated by nothing but alignment. That is what
+     makes DRK's own software read as constructed rather than tiled, and it is
+     what this deck uses in place of walls of bordered cards.
+     ---------------------------------------------------------------------- */
+
+  .drk-field {
+    display: grid;
+    gap: 1.25rem 2rem;
+  }
+
+  .drk-field-v {
+    display: block;
+    font-family: var(--font-display);
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    color: var(--color-ink);
+  }
+
+  .drk-field-l {
+    display: block;
+    margin-top: 0.28rem;
+    font-size: 0.72rem;
+    letter-spacing: 0.02em;
+    line-height: 1.3;
+    color: var(--color-faint);
+  }
+
+  /* A ruled row. Replaces a bordered row-card wherever the box earned nothing. */
+  .drk-row {
+    border-bottom: 1px solid var(--color-hairline);
+  }
+  .drk-row:last-child {
+    border-bottom: 0;
+  }
+
+  /* The product's callout: a green rule at the left edge, no box. */
+  .drk-note {
+    border-left: 2px solid var(--color-signal);
+    padding-left: 0.85rem;
+  }
+
+  /* The world's floor. Two scales so the ground reads as a machined surface
+     with real depth rather than as graph paper. Painted ONCE, globally. */
+  .drk-world-grid {
+    background-image:
+      linear-gradient(to right, rgba(210, 232, 236, 0.011) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(210, 232, 236, 0.011) 1px, transparent 1px),
+      linear-gradient(to right, rgba(210, 232, 236, 0.019) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(210, 232, 236, 0.019) 1px, transparent 1px);
+    background-size:
+      72px 72px,
+      72px 72px,
+      288px 288px,
+      288px 288px;
+  }
+}
+
+/* ============================================================================
+   ACCESSIBILITY
+   ========================================================================= */
+
+.drk-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Visually hidden until focused — skip link and scene titles. */
+.sr-only-focusable {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.sr-only-focusable:focus,
+.sr-only-focusable:focus-visible {
+  position: fixed;
+  top: 1rem;
+  left: 1rem;
+  z-index: 100;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0.75rem 1.25rem;
+  clip: auto;
+  white-space: normal;
+  background: var(--color-panel-2);
+  border: 1px solid var(--color-signal);
+  border-radius: var(--radius-panel);
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+}
+
+/* ============================================================================
+   AMBIENT DRIFT
+   Two very large, very faint bodies of light on long, unequal periods. Never a
+   visible "effect" — you do not see them move, you only notice the room is not
+   a flat colour. Unequal periods mean the pair never settles into a repeat.
+   ========================================================================= */
+
+@keyframes drk-drift-a {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(3%, -2.5%, 0);
+  }
+}
+
+@keyframes drk-drift-b {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(-2.5%, 3%, 0);
+  }
+}
+
+.drk-drift-a {
+  animation: drk-drift-a 34s ease-in-out infinite;
+  will-change: transform;
+}
+
+.drk-drift-b {
+  animation: drk-drift-b 47s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Pause ambient loops while their scene is offscreen. */
+[data-offscreen="true"] .drk-drift-a,
+[data-offscreen="true"] .drk-drift-b {
+  animation-play-state: paused;
+}
+
+/* ============================================================================
+   REDUCED MOTION — content parity is absolute. Everything renders in its
+   final state; only the motion is removed.
+   ========================================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .drk-drift-a,
+  .drk-drift-b {
+    animation: none !important;
+  }
+
+  /* Anything Motion left hidden pre-hydration must still be readable. */
+  [data-motion-hidden] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

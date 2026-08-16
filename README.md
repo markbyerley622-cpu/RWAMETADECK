@@ -1,60 +1,98 @@
 # DRK × Metaplanet — RWA Liquidity Infrastructure
 
-Opportunity brief, built as a static deck. Sixteen slides.
+An interactive opportunity brief. Thirteen scenes, one argument, built on the DRK
+interactive-deck design system.
 
-> Metaplanet is a mapped deployment target. No mandate, agreement or engagement is in place.
+> **Status.** Metaplanet is a mapped deployment target. No mandate, agreement or
+> engagement is in place. Every reference to Metaplanet in this deck is written
+> as opportunity, never as relationship — anything that reads as an existing
+> engagement is a bug, not a flourish.
 
 ## The argument
 
-1. Tokenisation solved issuance. It did not solve trading.
-2. It stays unsolved because regulated assets and permissionless liquidity make opposite assumptions — and the cost compounds at every future issue, not once.
-3. DRK owns one chain end to end: fair value → liquidity → risk → execution → settlement → reporting.
-4. The moat is not any single mechanism. It is the engine that **selects** among seven liquidity paths per transaction.
-5. Metaplanet has assembled six layers of a tokenised-securities business. Every one is an *issuance* layer. None is a secondary-market layer.
-6. JPYC is the wedge — startable now, independent of Project NOVA's timetable, fundable at current scale.
+Four acts.
+
+**I — The problem (01–03).** Tokenisation solved issuance; it did not solve
+trading. Issuance infrastructure works and secondary infrastructure does not, and
+the reason is structural: a public liquidity pool assumes anyone may hold and
+transfer the asset, and a security token assumes precisely the opposite. The cost
+compounds — an asset that does not trade prices worse at issue, which caps issue
+size, which constrains every issue behind it.
+
+**II — What DRK is (04–06).** Six questions stand between an issued asset and a
+working market, and DRK answers all six rather than a fragment. The moat is not
+any one mechanism — it is the router that selects among seven liquidity paths per
+transaction. For collateral-linked credit the pricing loop closes: the collateral
+price feeds coverage, coverage feeds the credit adjustment, and the hedge is
+sized from the same model that produced the quote.
+
+**III — Why Metaplanet (07–10).** Six assembled layers — treasury, instrument,
+licence, issuance rails, cash leg, issuer pipeline. Every one of them is an
+issuance layer; none is a secondary-market layer. JPYC is the near-term wedge
+because it needs no regulatory answer and waits on no other programme. A ¥50M
+ticket is then carried end to end to show the chain resolving.
+
+**IV — The terms (11–13).** The permissioned-liquidity architecture and the four
+things DRK explicitly will not do; how the same rail compounds across issuers and
+how it earns; and what could be discussed next.
 
 ## Running it
 
-No build step, no dependencies. Open `index.html`, or serve the directory:
-
 ```bash
-python -m http.server 8000
-# or
-npx serve .
+npm install
+npm run dev          # http://localhost:3000
+npm run build        # production build
+npm run typecheck    # tsc --noEmit
 ```
-
-## Navigation
-
-| Input | Action |
-| --- | --- |
-| `→` `↓` `Space` `PageDown` | Next slide |
-| `←` `↑` `PageUp` | Previous slide |
-| `Home` / `End` | First / last slide |
-| Type a number | Jump to that slide |
-| Click right / left half | Next / previous |
-| Swipe, scroll | Next / previous |
-
-The URL hash tracks the slide (`#9`), so a specific slide can be linked directly.
-
-## Exporting to PDF
-
-Print from Chrome — landscape, no margins, background graphics on. `@media print` lays each slide out as its own 1600×900 page.
 
 ## Deployment
 
-Static. Vercel auto-detects it — no framework preset, no build command, output directory is the repo root. `vercel.json` only sets `cleanUrls` and a `noindex` header, since this is discussion material rather than a public page.
+Vercel, framework preset **Next.js**, no build overrides. Fully static —
+every route prerenders. `vercel.json` only adds a `noindex` header, since this
+is discussion material rather than a public page.
 
-## Structure
+## Architecture
 
 ```
-index.html    all sixteen slides, authored inline
-styles.css    design tokens + slide primitives
-deck.js       runtime: 1600×900 stage scaling, navigation, deep links
-vercel.json   headers and clean URLs
+content/deck.ts          every factual claim in the experience, in one file
+lib/motion.ts            the motion grammar: five behaviours, five durations
+lib/world.ts             signal keyframes, system telemetry, ambient light
+hooks/useWorld.tsx       one scroll observer; frame channel + state channel
+hooks/useScene.ts        per-scene progress, reduced motion, breakpoint
+components/world/        the persistent ground, light and liquidity signal
+components/deck/         Scene / SceneStage / SceneHead / DeckNav
+components/sections/     the thirteen scenes
 ```
 
-Slides are authored at a fixed 1600×900 stage and scaled to the viewport, so typography is identical at every window size and matches the PDF masters.
+### Rules the code holds
 
-## Design tokens
+**No component hardcodes a business fact.** Everything is imported from
+`content/deck.ts`, which also carries the `unverified` register — claims taken
+from the strategy brief that have not been independently confirmed, and which the
+copy therefore hedges.
 
-Carried over from the DRK interactive deck system: ground is a neutral black biased a hair green (`#050705`), green is a signal rather than wallpaper (`#00e060`), radii are machined rather than soft (8/6/3px), and type is Inter Tight / Inter / JetBrains Mono.
+**One world, not thirteen backgrounds.** Scenes never paint their own ground. A
+single fixed layer owns the floor, the travelling light and the liquidity signal,
+whose shape morphs continuously with scroll. The frame loop writes straight to
+DOM attributes and never triggers a React render.
+
+**Scene state is derived, never accumulated.** Every scrubbed scene reads its
+0..1 progress from scroll position, so fast scrolling, a mid-page reload and
+back/forward all resolve to a valid rendered state.
+
+**Mobile is a recomposition, not a squeeze.** Off-scrub — phone or reduced
+motion — scenes render fully composed and reveal on entry instead of scrubbing.
+Content parity is absolute: 446 text nodes verified visible under
+`prefers-reduced-motion: reduce`.
+
+**A pinned stage clips.** `SceneStage` is `overflow: hidden` while pinned, so a
+composition taller than the viewport is silently cut at both ends. Any scene that
+cannot fit passes `pin={false}` and flows instead — that is what the close does.
+All pinned scenes are verified to fit at 1280×800, 1440×900 and 1920×1080.
+
+## Vocabulary
+
+Programmatic trading, liquidity infrastructure, market operations, structured
+execution, fair value, market health. The deck never says "market maker" — that
+is a licensed role implying quoting obligations DRK does not take on. Specialist
+terms are introduced by the question they answer before they are named.
